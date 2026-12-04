@@ -9,6 +9,16 @@
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<style>
+/* ---- album extras (gallery page only) ---- */
+.gcard{position:relative}
+.gcard .count{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:5px;
+  font-family:var(--font-mono);font-size:12px;color:#fff;background:rgba(20,28,38,.72);
+  padding:4px 9px;border-radius:999px;backdrop-filter:blur(3px)}
+.gcard .count svg{width:13px;height:13px;fill:currentColor}
+.lightbox .counter{position:absolute;top:22px;left:0;right:0;text-align:center;
+  font-family:var(--font-mono);font-size:13px;color:rgba(255,255,255,.75);pointer-events:none}
+</style>
 </head>
 <body>
 
@@ -41,8 +51,8 @@
   <div class="wrap">
     <div class="eyebrow">// <span data-en="Gallery" data-ko="갤러리">Gallery</span></div>
     <h1 data-en="Lab moments" data-ko="연구실 갤러리">Lab moments</h1>
-    <p data-en="Conferences, seminars, and life around the lab. Click any photo to enlarge."
-       data-ko="학회, 세미나, 그리고 연구실의 순간들. 사진을 클릭하면 크게 볼 수 있습니다.">Conferences, seminars, and life around the lab. Click any photo to enlarge.</p>
+    <p data-en="Conferences, seminars, and life around the lab. Click an album to flip through its photos."
+       data-ko="학회, 세미나, 그리고 연구실의 순간들. 앨범을 클릭하면 사진을 넘겨볼 수 있습니다.">Conferences, seminars, and life around the lab. Click an album to flip through its photos.</p>
   </div>
 </header>
 
@@ -50,14 +60,15 @@
   <div class="wrap">
     <div class="gallery-grid" id="gallery"></div>
     <p id="empty-note" style="display:none;color:var(--muted);font-size:15px;margin-top:20px"
-       data-en="No photos yet. Upload images to images/gallery/ and list them in the array below."
-       data-ko="아직 사진이 없습니다. images/gallery/ 폴더에 사진을 올리고 아래 배열에 추가하세요.">No photos yet.</p>
+       data-en="No photos yet. Upload images to images/gallery/ and list them in the albums below."
+       data-ko="아직 사진이 없습니다. images/gallery/ 폴더에 사진을 올리고 아래 albums 배열에 추가하세요.">No photos yet.</p>
   </div>
 </section>
 
 <!-- LIGHTBOX -->
 <div class="lightbox" id="lightbox">
   <button class="x" onclick="closeLb()">×</button>
+  <div class="counter" id="lb-counter"></div>
   <button class="nav-arrow prev" onclick="stepLb(-1)">‹</button>
   <img id="lb-img" src="" alt="">
   <button class="nav-arrow next" onclick="stepLb(1)">›</button>
@@ -76,74 +87,156 @@
 <script src="assets/site.js"></script>
 <script>
 /* ============================================================
-   GALLERY PHOTOS — edit this array.
-     file    : filename in images/gallery/
-     captionEn / captionKo : caption text (optional)
-   To add a photo: upload it to images/gallery/ then add a line here.
+   GALLERY ALBUMS — edit this array.
+   한 행사 = 앨범 1개. 앨범 안의 photos에 사진을 여러 장 넣으면
+   카드 클릭 시 좌우(← →)로 넘겨볼 수 있습니다.
+
+   앨범 하나 구조:
+   {
+     titleEn:'영문 행사명', titleKo:'한글 행사명',
+     photos:[
+       {file:'파일명.jpg', captionEn:'사진 설명(영)', captionKo:'사진 설명(한)'},
+       ...사진을 몇 장이든 추가...
+     ]
+   }
+
+   - 그리드 카드에는 앨범의 '첫 번째' 사진이 대표로 뜨고,
+     사진이 2장 이상이면 오른쪽 위에 장수 뱃지가 표시됩니다.
+   - 사진 1장짜리 행사는 photos에 1장만 넣으면 됩니다(뱃지 없이 그냥 표시).
+   - 캡션(captionEn/Ko)은 비워도 됩니다. 비우면 앨범 제목이 대신 쓰입니다.
+   - 새 사진 추가: images/gallery/ 에 올리고 해당 앨범 photos에 한 줄 추가.
    ============================================================ */
-const photos = [
+const albums = [
+
   // 2026 — Korean Statistical Society (KSS) Summer Conference
-  {file:'2026_KSS.jpg',       captionEn:'KSS Summer Conference 2026',                     captionKo:'한국통계학회 하계학술논문발표회 2026'},
-  {file:'2026_KSS_jung.jpg',  captionEn:'D. Jeong — poster presentation, KSS 2026',       captionKo:'정도웅 — 포스터 발표, KSS 2026'},
-  {file:'2026_KSS_min.jpg',   captionEn:'D. Min — poster presentation, KSS 2026',         captionKo:'민대홍 — 포스터 발표, KSS 2026'},
+  {
+    titleEn:'KSS Summer Conference 2026', titleKo:'한국통계학회 하계학술논문발표회 2026',
+    photos:[
+      {file:'2026_KSS.jpg',      captionEn:'Group photo',                          captionKo:'단체 사진'},
+      {file:'2026_KSS_jung.jpg', captionEn:'D. Jeong — poster presentation',        captionKo:'정도웅 — 포스터 발표'},
+      {file:'2026_KSS_min.jpg',  captionEn:'D. Min — poster presentation',          captionKo:'민대홍 — 포스터 발표'},
+    ]
+  },
 
   // 2025 — Forum "Math for Industry" (FMfI 2025), POSCO Center, Seoul
-  {file:'2025_FMFI.jpg',      captionEn:'Forum "Math for Industry" 2025',                 captionKo:'Forum "Math for Industry" 2025'},
-  {file:'2025_FMFI_1.jpg',    captionEn:'Welcoming remarks, FMfI 2025',                   captionKo:'개회사, FMfI 2025'},
-  {file:'2025_FMFI_pyo.jpg',  captionEn:'S.-I. Pyo — talk, FMfI 2025',                    captionKo:'표성인 — 발표, FMfI 2025'},
-  {file:'2025_FMFI_jang.jpg', captionEn:'S. Jang — talk, FMfI 2025',                      captionKo:'장설 — 발표, FMfI 2025'},
-  {file:'2025_FMFI_lee.jpg',  captionEn:'D. Lee — talk, FMfI 2025',                       captionKo:'이동한 — 발표, FMfI 2025'},
+  {
+    titleEn:'Forum "Math for Industry" 2025', titleKo:'Forum "Math for Industry" 2025',
+    photos:[
+      {file:'2025_FMFI.jpg',     captionEn:'Group photo, POSCO Center, Seoul',      captionKo:'단체 사진, 포스코센터, 서울'},
+      {file:'2025_FMFI_1.jpg',   captionEn:'Welcoming remarks',                     captionKo:'개회사'},
+      {file:'2025_FMFI_pyo.jpg', captionEn:'S.-I. Pyo — talk',                      captionKo:'표성인 — 발표'},
+      {file:'2025_FMFI_jang.jpg',captionEn:'S. Jang — talk',                        captionKo:'장설 — 발표'},
+      {file:'2025_FMFI_lee.jpg', captionEn:'D. Lee — talk',                         captionKo:'이동한 — 발표'},
+    ]
+  },
 
   // 2025 — Korean Statistical Society (KSS) Summer Conference, Gyeongju
-  {file:'2025_KSS.jpg',       captionEn:'KSS Summer Conference 2025, Gyeongju',           captionKo:'한국통계학회 하계학술논문발표회 2025, 경주'},
+  {
+    titleEn:'KSS Summer Conference 2025, Gyeongju', titleKo:'한국통계학회 하계학술논문발표회 2025, 경주',
+    photos:[
+      {file:'2025_KSS.jpg',      captionEn:'Group photo',                          captionKo:'단체 사진'},
+    ]
+  },
 
-  // 2024 — KSS / KSIAM
-  {file:'2024_KSS_ryu.jpg',   captionEn:'J. Ryu — poster presentation, KSS 2024',         captionKo:'류준호 — 포스터 발표, KSS 2024'},
-  {file:'2024_KSS_lee.jpg',   captionEn:'D. Lee — poster presentation, KSS 2024',         captionKo:'이동현 — 포스터 발표, KSS 2024'},
-  {file:'2024_KSIAM.png',     captionEn:'Poster presentation, KSIAM 2024',               captionKo:'포스터 발표, KSIAM 2024'},
+  // 2024 — KSS
+  {
+    titleEn:'KSS Conference 2024', titleKo:'한국통계학회 2024',
+    photos:[
+      {file:'2024_KSS_ryu.jpg',  captionEn:'J. Ryu — poster presentation',          captionKo:'류준호 — 포스터 발표'},
+      {file:'2024_KSS_lee.jpg',  captionEn:'D. Lee — poster presentation',          captionKo:'이동현 — 포스터 발표'},
+    ]
+  },
 
-  // 2023 — KSS & group
-  {file:'2023_KSS_pyo.jpg',   captionEn:'S.-I. Pyo — poster presentation, KSS 2023',      captionKo:'표성인 — 포스터 발표, KSS 2023'},
-  {file:'2023_KSS_lee.jpg',   captionEn:'J. Lee — poster presentation, KSS 2023',         captionKo:'이주홍 — 포스터 발표, KSS 2023'},
-  {file:'2023_grad.jpg',      captionEn:'Lab gathering, 2023',                            captionKo:'연구실 모임, 2023'},
+  // 2024 — KSIAM
+  {
+    titleEn:'KSIAM 2024', titleKo:'한국산업응용수학회 2024',
+    photos:[
+      {file:'2024_KSIAM.png',    captionEn:'Poster presentation',                   captionKo:'포스터 발표'},
+    ]
+  },
 
-  // 2020 — Korean Data Mining Society & lab
-  {file:'2020_KDMS.jpg',      captionEn:'Korean Data Mining Society, 2020',               captionKo:'한국데이터마이닝학회, 2020'},
+  // 2023 — KSS
+  {
+    titleEn:'KSS Conference 2023', titleKo:'한국통계학회 2023',
+    photos:[
+      {file:'2023_KSS_pyo.jpg',  captionEn:'S.-I. Pyo — poster presentation',       captionKo:'표성인 — 포스터 발표'},
+      {file:'2023_KSS_lee.jpg',  captionEn:'J. Lee — poster presentation',          captionKo:'이주홍 — 포스터 발표'},
+    ]
+  },
+
+  // 2023 — lab gathering
+  {
+    titleEn:'Lab gathering, 2023', titleKo:'연구실 모임, 2023',
+    photos:[
+      {file:'2023_grad.jpg',     captionEn:'Lab gathering',                         captionKo:'연구실 모임'},
+    ]
+  },
+
+  // 2020 — Korean Data Mining Society
+  {
+    titleEn:'Korean Data Mining Society, 2020', titleKo:'한국데이터마이닝학회, 2020',
+    photos:[
+      {file:'2020_KDMS.jpg',     captionEn:'Group photo',                          captionKo:'단체 사진'},
+    ]
+  },
 
   // Lab trip — Kyushu University
-  {file:'2025_JP.jpg',        captionEn:'Lab visit to Kyushu University',                 captionKo:'규슈대학 방문'},
+  {
+    titleEn:'Lab visit to Kyushu University', titleKo:'규슈대학 방문',
+    photos:[
+      {file:'2025_JP.jpg',       captionEn:'Kyushu University',                     captionKo:'규슈대학'},
+    ]
+  },
+
 ];
 
 const grid = document.getElementById('gallery');
 const lang = () => (localStorage.getItem('starlab-lang')||'en');
-function cap(p){ return (lang()==='ko' ? p.captionKo : p.captionEn) || ''; }
+function title(a){ return (lang()==='ko' ? a.titleKo : a.titleEn) || ''; }
+function pcap(a,p){ return (lang()==='ko' ? p.captionKo : p.captionEn) || title(a); }
 
-grid.innerHTML = photos.map((p,i)=>`
-  <div class="gcard" onclick="openLb(${i})">
-    <img src="images/gallery/${p.file}" alt="${p.captionEn||''}"
+const stackIcon = '<svg viewBox="0 0 24 24"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>';
+
+grid.innerHTML = albums.map((a,i)=>{
+  const cover = a.photos[0];
+  const n = a.photos.length;
+  const badge = n>1 ? `<div class="count">${stackIcon}${n}</div>` : '';
+  return `<div class="gcard" onclick="openAlbum(${i})">
+    <img src="images/gallery/${cover.file}" alt="${a.titleEn||''}"
          onerror="this.closest('.gcard').style.display='none';checkEmpty()">
-    ${(p.captionEn||p.captionKo)?`<div class="cap" data-en="${p.captionEn||''}" data-ko="${p.captionKo||''}">${cap(p)}</div>`:''}
-  </div>`).join('');
+    ${badge}
+    <div class="cap" data-en="${a.titleEn||''}" data-ko="${a.titleKo||''}">${title(a)}</div>
+  </div>`;
+}).join('');
 
 function checkEmpty(){
   const visible = [...document.querySelectorAll('.gcard')].some(c=>c.style.display!=='none');
   document.getElementById('empty-note').style.display = visible ? 'none' : 'block';
 }
 
-/* ---- Lightbox ---- */
-let lbIndex = 0;
-function openLb(i){
-  lbIndex = i;
+/* ---- Lightbox (album slideshow) ---- */
+let albIndex = 0, imgIndex = 0;
+function openAlbum(i){
+  albIndex = i; imgIndex = 0;
   showLb();
   document.getElementById('lightbox').classList.add('open');
 }
 function showLb(){
-  const p = photos[lbIndex];
+  const a = albums[albIndex];
+  const p = a.photos[imgIndex];
   document.getElementById('lb-img').src = 'images/gallery/'+p.file;
-  document.getElementById('lb-cap').textContent = cap(p);
+  document.getElementById('lb-cap').textContent = pcap(a,p);
+  const total = a.photos.length;
+  const counter = document.getElementById('lb-counter');
+  counter.textContent = total>1 ? (imgIndex+1)+' / '+total : '';
+  // hide arrows when album has a single photo
+  const single = total<=1;
+  document.querySelector('.nav-arrow.prev').style.display = single?'none':'';
+  document.querySelector('.nav-arrow.next').style.display = single?'none':'';
 }
 function stepLb(d){
-  lbIndex = (lbIndex + d + photos.length) % photos.length;
+  const total = albums[albIndex].photos.length;
+  imgIndex = (imgIndex + d + total) % total;
   showLb();
 }
 function closeLb(){ document.getElementById('lightbox').classList.remove('open'); }
